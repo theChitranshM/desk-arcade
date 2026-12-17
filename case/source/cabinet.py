@@ -1,18 +1,18 @@
 """Desk arcade cabinet, Gift 4/24. Parametric, manifold3d.
 
-Run:  python cabinet.py  -> print-ready STLs, two .3mf plates (fit test, full), assembled STLs, self-checks, in ./out/
+Run:  python cabinet.py  -> print-ready STLs, two .3mf plates (all red, all blue; laid out for by-object printing, settings in), assembled STLs, self-checks, in ./out/
 Needs: numpy trimesh manifold3d
 
 Assembled coordinates, right handed: x = left to right, y = front to back, z = up.
 
 Every dimension of a bought part is tagged:
   [DS]  seller / maker spec sheet or product page (sources in DIMS below)
-  [EST] ESTIMATE, no source found. These are what the fit-test plate is for.
+  [EST] ESTIMATE, no source found. Check these first if something doesn't fit.
 
   ESP32 board  51.74 x 29, pin rows 25.64 apart     [DS]  ELEGOO listing B0D8T53CQ5 via manuals.plus/asin/B0D8T53CQ5
   OLED module  27.50 x 27.80, active 21.744 x 10.864 [DS]  wiki.52pi.com/index.php?title=s-0018 (GeeekPi = 52Pi)
   KY-023 stick PCB 34 x 26, 32 tall to knob top     [DS]  mantech.co.za/datasheets/products/KY-023-220909A.pdf
-  KY-004 btn   PCB 15 x 26, 10 tall overall         [DS]  joy-it.net/en/products/COM-KY004TM
+  MX switch    14.0 plate cutout, 1.5 plate         [DS]  Cherry MX datasheet (his are blue clones); stem height [EST]
   KY-006 buzz  PCB 18.5 x 15                        [DS]  arduinomodules.info/ky-006-passive-buzzer-module
 """
 import math, os, zipfile
@@ -30,23 +30,24 @@ JOY_W = 26.0                    # [DS]
 JOY_PCB_T = 1.6                 # [EST]
 JOY_DROP = 15.6                 # [EST] deck underside to joystick PCB top
 JOY_HOLE = 24.0                 # [EST] clears the stick dome at full tilt
-BTN_W = 15.0                    # [DS]
-BTN_DROP = 9.0                  # [EST] deck underside to button PCB top
-TACT_H = 5.0                    # [EST] button PCB top to plunger top
+MX_CUT = 14.0                   # [DS]
+MX_PLATE = 1.5                  # [DS] plate thickness the switch's clips expect
+MX_STEM_TOP = 10.2              # [EST] plate top to stem top
+MX_CROSS_L, MX_CROSS_W = 4.2, 1.35   # [DS] stem cross, plus print clearance [EST]
 BUZ = (15.0, 18.5)              # [DS]
 
 CLR = 0.20
-SIDE = 3.0                      # side wall thickness
-INT_W = 60.0                    # inside width
+SIDE = 2.2                      # side wall thickness
+INT_W = 50.0                    # inside width
 W = INT_W + 2 * SIDE
-WALL = 2.4
+WALL = 1.8
 LIP = 1.2                       # frame in front of the inset panels
 PT = 2.4                        # inset panel thickness
 END = 2.6                       # how much of each panel end hides under the frame
 
 # side profile (y, z), counter-clockwise
-A = (4, 0); B = (4, 46); C0 = (-6, 51); C1 = (-6, 56); D = (36, 64); E = (48, 118)
-F0 = (31, 123); F1 = (33, 150); G = (86, 150); H = (86, 0)
+A = (-2, 0); B = (-2, 46); C0 = (-5, 49.5); C1 = (-5, 55); D = (31, 61.5); E = (39, 100)
+F0 = (25, 104); F1 = (27, 123); G = (68, 123); H = (68, 0)
 PROFILE = [A, H, G, F1, F0, E, D, C1, C0, B]
 PANELS = {"deck": (C1, D), "bezel": (D, E), "marquee": (F0, F1)}
 
@@ -96,9 +97,12 @@ def side_art():
     """A groove following the outline, like the edge trim on a real cabinet, plus three speed lines."""
     ring = outer.offset(-3.0, JoinType.Round) - outer.offset(-4.2, JoinType.Round)
     lines = CS()
-    for i, z in enumerate((20, 27, 34)):
-        lines += rrect(16 + 7 * i, 76, z, z + 3.0, 1.49)
+    for i, z in enumerate((14, 21, 28)):
+        lines += rrect(10 + 6 * i, 60, z, z + 3.0, 1.49)
     return ring + lines
+
+
+BUZ_Y, BUZ_Z = 56.0, 72.0       # buzzer pocket, up inside behind the screen, facing the back vents
 
 
 def body():
@@ -106,36 +110,38 @@ def body():
     ledges = CS(); slots = CS()
     for name, (p0, p1) in PANELS.items():
         L = frame_of(p0, p1)[3]
-        wall -= strip(p0, p1, END, L - END, -1, WALL + 0.6)                          # the window in the frame
-        for a, b in ((0.3, END + 1.0), (L - END - 1.0, L - 0.3)):                      # ledges behind each end
+        wall -= strip(p0, p1, END, L - END, -1, WALL + 0.6)
+        for a, b in ((0.3, END + 1.0), (L - END - 1.0, L - 0.3)):
             ledges += strip(p0, p1, a, b, LIP, LIP + PT + 1.6) ^ outer.offset(-LIP, JoinType.Miter, 4.0)
         slots += strip(p0, p1, 0.6, L - 0.6, LIP, LIP + PT + 2 * CLR)
     shell2d = (wall + ledges) - slots
     b = yz_prism(shell2d, SIDE - 0.01, W - SIDE) + yz_prism(outer, 0, SIDE)
     b -= yz_prism(side_art(), -1, 0.6)
-    # coin door on the front: two slits (they are also where the buzzer is heard)
-    for x in (W / 2 - 7, W / 2 + 7):
-        b -= box(x - 1.1, x + 1.1, A[0] - 1, A[0] + WALL + 1, 12, 30)
-    door = (rrect(W / 2 - 16, W / 2 + 16, 6, 36, 3) - rrect(W / 2 - 14.8, W / 2 + 14.8, 7.2, 34.8, 2))
-    b -= affine(prism(door, 0, 1.6), [(1, 0, 0), (0, 0, 1), (0, 1, 0)], (0, A[0] - 1, 0))
+    # coin door on the front
+    for x in (W / 2 - 6, W / 2 + 6):
+        b -= box(x - 1.1, x + 1.1, A[0] - 1, A[0] + WALL + 1, 14, 30)
+    door = (rrect(W / 2 - 14, W / 2 + 14, 8, 36, 3) - rrect(W / 2 - 12.9, W / 2 + 12.9, 9.1, 34.9, 2))
+    b -= affine(prism(door, 0, 1.5), [(1, 0, 0), (0, 0, 1), (0, 1, 0)], (0, A[0] - 1, 0))
     # usb-c, out of the back
     b -= box(W / 2 - 7, W / 2 + 7, H[0] - WALL - 1, H[0] + 1, WALL + 0.6, WALL + 9.6)
-    # vents, high on the back
-    for i in range(5):
-        x = W / 2 - 16 + 8 * i
-        b -= box(x - 1, x + 1, H[0] - WALL - 1, H[0] + 1, 112, 134)
+    # the buzzer slides into two grooved rails off the left wall, and is heard through the back
+    z1 = BUZ_Z + BUZ[0] + 2 * CLR
+    for za, zb, ga, gb in ((BUZ_Z - 2.0, BUZ_Z + 1.2, BUZ_Z, BUZ_Z + 2), (z1 - 1.2, z1 + 2.0, z1 - 2, z1)):
+        b += box(SIDE - 0.01, SIDE + 19, BUZ_Y - 1.4, BUZ_Y + 3.4, za, zb) - box(0 + SIDE, SIDE + 20, BUZ_Y, BUZ_Y + 2.0, ga, gb)
+    for i in range(4):
+        x = SIDE + 4 + 5.5 * i
+        b -= box(x - 1, x + 1, H[0] - WALL - 1, H[0] + 1, 72, 90)
     return b
 
 
 def side_right():
     p = yz_prism(outer, W - SIDE, W) - yz_prism(side_art(), W - 0.6, W + 1)
-    # locating lip on the straight, plain walls only (floor, back, roof, front)
     g = WALL + 0.15
     lip = CS()
-    for y0, y1, z0, z1 in ((14, 70, g, g + 1.6), (86 - g - 1.6, 86 - g, 20, 140), (44, 76, 150 - g - 1.6, 150 - g)):
+    for y0, y1, z0, z1 in ((10, 50, g, g + 1.6), (68 - g - 1.6, 68 - g, 16, 112), (32, 58, 123 - g - 1.6, 123 - g)):
         lip += rrect(y0, y1, z0, z1, 0.5)
     p += yz_prism(lip, W - SIDE - 3.0, W - SIDE + 0.01)
-    for y, z in ((30, g), (58, g), (86 - g, 50), (86 - g, 100), (60, 150 - g)):   # crush bumps
+    for y, z in ((20, g), (42, g), (68 - g, 40), (68 - g, 92), (45, 123 - g)):
         p += yz_prism(circle(0.28, y, z, 24), W - SIDE - 2.6, W - SIDE - 0.4)
     return p
 
@@ -145,8 +151,8 @@ def panel_blank(name):
     return box(CLR / 2, INT_W - CLR / 2, 0.8, L - 0.8, -PT, 0), L
 
 
-JOY_X, JOY_V = 19.0, 27.0
-BTN_X, BTN_V = 47.5, 21.0
+JOY_X, JOY_V = 15.6, 21.0
+BTN_X, BTN_V = 40.6, 19.0
 
 
 def pcb_rails(x, v0, v1, width, drop, t):
@@ -166,23 +172,21 @@ def pcb_rails(x, v0, v1, width, drop, t):
 def deck():
     p, L = panel_blank("deck")
     p -= prism(circle(JOY_HOLE / 2, JOY_X, JOY_V), -10, 1)
-    p -= prism(circle(5.5, BTN_X, BTN_V), -10, 1)
-    ring = circle(JOY_HOLE / 2 + 2.4, JOY_X, JOY_V) - circle(JOY_HOLE / 2 + 1.5, JOY_X, JOY_V)
-    ring += circle(8.6, BTN_X, BTN_V) - circle(7.7, BTN_X, BTN_V)
-    p -= prism(ring, -0.6, 1)
-    p += pcb_rails(JOY_X, 13, L - 3.6, JOY_W, JOY_DROP, JOY_PCB_T)
-    p += pcb_rails(BTN_X, 13, L - 6, BTN_W, BTN_DROP, 1.6)
+    h = MX_CUT / 2
+    p -= box(BTN_X - h, BTN_X + h, BTN_V - h, BTN_V + h, -10, 1)
+    p -= box(BTN_X - 8.3, BTN_X + 8.3, BTN_V - 8.3, BTN_V + 8.3, -10, -MX_PLATE)   # thin to 1.5 so the clips bite
+    p -= prism(circle(JOY_HOLE / 2 + 2.0, JOY_X, JOY_V) - circle(JOY_HOLE / 2 + 1.2, JOY_X, JOY_V), -0.6, 1)
+    p += pcb_rails(JOY_X, 7, L - 4.6, JOY_W, JOY_DROP, JOY_PCB_T)
     return p
 
 
-def button_cap(extra=0.0):
-    """Printed face down. z = 0 is the top of the button."""
-    proud, flange = 4.5, 1.2
-    nub = BTN_DROP - TACT_H - flange + extra
-    c = M.batch_hull([prism(circle(4.5), 0, 0.01), prism(circle(5.2), 0.7, 0.71)]) + prism(circle(5.2), 0.7, proud + PT)
-    c += prism(circle(6.35), proud + PT, proud + PT + flange)
-    c += prism(circle(2.4), proud + PT + flange - 0.01, proud + PT + flange + nub)
-    return c
+def button_cap(w=MX_CROSS_W):
+    """Keycap, printed top down. Modelled in that pose: z = 0 is the top."""
+    top, r = 3.2, 8.2
+    c = M.batch_hull([prism(circle(r - 1.0), 0, 0.01), prism(circle(r), 1.0, 1.01)]) + prism(circle(r), 1.0, top)
+    post = prism(circle(2.75), top - 0.01, top + 3.6)
+    cross = box(-MX_CROSS_L / 2, MX_CROSS_L / 2, -w / 2, w / 2, top - 0.2, top + 9) + box(-w / 2, w / 2, -MX_CROSS_L / 2, MX_CROSS_L / 2, top - 0.2, top + 9)
+    return c + (post - cross)
 
 
 def bezel():
@@ -191,7 +195,7 @@ def bezel():
     wv = cv + WIN_UP
     p -= M.batch_hull([prism(rrect(cx - WIN_W / 2, cx + WIN_W / 2, wv - WIN_H / 2, wv + WIN_H / 2, 0.8), -PT - 0.01, -1.2),
                        prism(rrect(cx - WIN_W / 2 - 1.6, cx + WIN_W / 2 + 1.6, wv - WIN_H / 2 - 1.6, wv + WIN_H / 2 + 1.6, 2), 0, 0.01)])
-    frame = rrect(cx - 21, cx + 21, wv - 16.5, wv + 16.5, 6) - rrect(cx - 19.8, cx + 19.8, wv - 15.3, wv + 15.3, 5)
+    frame = rrect(cx - 19, cx + 19, wv - 12.6, wv + 12.6, 5) - rrect(cx - 17.9, cx + 17.9, wv - 11.5, wv + 11.5, 4)
     p -= prism(frame, -0.6, 1)
     # holder behind: two side rails with a lip, a floor. The module drops in from the top, glass against the panel.
     pcb_front = -PT - OLED_GLASS_T
@@ -210,55 +214,61 @@ def bezel():
 BUG = ["#.......#", ".#.....#.", "..#####..", "##.###.##", ".#######.", "#########", "#.#...#.#", "...#.#..."]
 
 
-def marquee():
-    p, L = panel_blank("marquee")
-    k = 1.95; w = 9 * k; h = 8 * k
-    x0, y0 = (INT_W - w) / 2, (L - h) / 2
+def bug_cs(grow):
+    k = 1.55; w = 9 * k; h = 8 * k
     cs = CS()
     for j, row in enumerate(BUG):
         for i, ch in enumerate(row):
             if ch == "#":      # cells overlap a hair so diagonal neighbours print as one piece
-                cs += rect(x0 + i * k - 0.12, x0 + (i + 1) * k + 0.12, y0 + (7 - j) * k - 0.12, y0 + (8 - j) * k + 0.12)
-    for s in (-1, 1):          # two rows of "bulbs" either side
+                cs += rect(i * k - 0.2, (i + 1) * k + 0.2, (7 - j) * k - 0.2, (8 - j) * k + 0.2)
+    if grow: cs = cs.offset(grow, JoinType.Miter, 2.0)
+    return cs.translate((-w / 2, -h / 2))
+
+
+def marquee():
+    """blue plate with a pocket for the red bug"""
+    p, L = panel_blank("marquee")
+    p -= prism(bug_cs(0.12).translate((INT_W / 2, L / 2)), -1.0, 1)
+    dots = CS()
+    for s_ in (-1, 1):
         for i in range(3):
-            cs += circle(1.7, INT_W / 2 + s * (16.5 + 5 * i), L / 2, 48)
-    return p + prism(cs, -0.01, 1.0)
+            dots += circle(1.4, INT_W / 2 + s_ * (12.5 + 4.2 * i), L / 2, 48)
+    return p + prism(dots, -0.01, 0.8)
+
+
+def bug():
+    return prism(bug_cs(0), 0, 2.0)
 
 
 def sled():
-    """Floor tray: ESP32 upside down (pins up, USB to the back), buzzer standing at the front."""
-    y0, y1 = A[0] + WALL + 0.6, H[0] - WALL - 0.3
-    t = 2.0
-    s = box(0.3, INT_W - 3.3, y0, y1, 0, t)
+    """Floor tray: ESP32 upside down (pins up, USB to the back)."""
+    y1 = H[0] - WALL - 0.3
     by1 = y1 - 0.5; by0 = by1 - ESP[1]
+    y0 = by0 - 4.0
+    t = 1.6
+    s = box(0.3, INT_W - 3.3, y0, y1, 0, t)
     cx = INT_W / 2
-    zb = t + 4.6                                  # underside of the board (components face down)
+    zb = t + 4.6
     hw = ESP[0] / 2
-    # front end: a fork the antenna end pushes into
     s += box(cx - 8, cx + 8, by0 - 3.2, by0 + 2.0, t - 0.01, zb + ESP[2] + 2.0) - box(cx - 9, cx + 9, by0 - CLR, by0 + 3, zb - 0.1, zb + ESP[2] + 0.25)
-    # back end: two corner posts with side fences, clear of the usb shell
     for sg in (-1, 1):
         a, b_ = sorted((cx + sg * (hw - 2.2), cx + sg * (hw + CLR + 1.6)))
         post = box(a, b_, by1 - 5, by1, t - 0.01, zb + ESP[2] + 1.2)
         ca, cb = sorted((cx + sg * (hw - 3), cx + sg * (hw + CLR)))
         s += post - box(ca, cb, by1 - 6, by1 + 1, zb, zb + 10)
-    # buzzer: stands on edge in two grooved posts, facing the coin slits
-    bw = BUZ[0] / 2 + CLR
-    for sg in (-1, 1):
-        a, b_ = sorted((cx + sg * (bw - 1.2), cx + sg * (bw + 1.8)))
-        post = box(a, b_, y0 + 9.0, y0 + 13.4, t - 0.01, t + 12)
-        ga, gb = sorted((cx + sg * (bw - 2), cx + sg * bw))
-        s += post - box(ga, gb, y0 + 10.2, y0 + 12.2, t + 1.0, t + 13)
     return affine(s, [(1, 0, 0), (0, 1, 0), (0, 0, 1)], (SIDE, 0, WALL + 0.15))
 
 
+mq_L = frame_of(*PANELS["marquee"])[3]
 parts = {
     "body": body(), "side": side_right(),
     "deck": place_panel(deck(), "deck"), "bezel": place_panel(bezel(), "bezel"), "marquee": place_panel(marquee(), "marquee"),
+    "bug": place_panel(bug().translate((INT_W / 2, mq_L / 2, -1.0)), "marquee"),
     "sled": sled(),
 }
 cap_local = button_cap()
-parts["button"] = place_panel(affine(cap_local, [(1, 0, 0), (0, -1, 0), (0, 0, -1)], (BTN_X, BTN_V, 4.5)), "deck")
+CAP_TOP_Z = MX_STEM_TOP + 3.2
+parts["button"] = place_panel(affine(cap_local, [(1, 0, 0), (0, -1, 0), (0, 0, -1)], (BTN_X, BTN_V, CAP_TOP_Z)), "deck")
 
 # ---------- self-checks ----------
 ok = True
@@ -278,17 +288,18 @@ def envelope_deck(x, v0, v1, w, z0, z1): return place_panel(box(x - w / 2, x + w
 bz_L = frame_of(*PANELS["bezel"])[3]
 cv = bz_L / 2 + 2.0
 env = {
-    "joystick pcb": envelope_deck(JOY_X, 10.0, 44.0, JOY_W, -PT - JOY_DROP - JOY_PCB_T, -PT - JOY_DROP),
-    "button pcb": envelope_deck(BTN_X, 11, 37, BTN_W, -PT - BTN_DROP - 1.6, -PT - BTN_DROP),
-    "oled module": place_panel(box(30 - OLED_W / 2, 30 + OLED_W / 2, cv - OLED_H / 2, cv + OLED_H / 2, -PT - OLED_GLASS_T - OLED_PCB_T, -PT - OLED_GLASS_T), "bezel"),
-    "oled dupont plugs (16 mm)": place_panel(box(30 - 5.5, 30 + 5.5, cv + 10.5, cv + 13.5, -PT - 2.8 - 16, -PT - 2.9), "bezel"),
+    "joystick pcb": envelope_deck(JOY_X, 4.0, 38.0, JOY_W, -PT - JOY_DROP - JOY_PCB_T, -PT - JOY_DROP),
+    "switch + plugged wires": envelope_deck(BTN_X, BTN_V - 6.9, BTN_V + 6.9, 13.8, -23, -MX_PLATE - 0.05),
+    "keycap pressed": parts["button"].translate(tuple(-4.0 * np.array([0, *frame_of(*PANELS["deck"])[2]]))),
+    "oled module": place_panel(box(INT_W / 2 - OLED_W / 2, INT_W / 2 + OLED_W / 2, cv - OLED_H / 2, cv + OLED_H / 2, -PT - OLED_GLASS_T - OLED_PCB_T, -PT - OLED_GLASS_T), "bezel"),
+    "oled dupont plugs (16 mm)": place_panel(box(INT_W / 2 - 5.5, INT_W / 2 + 5.5, cv + 10.5, cv + 13.5, -PT - 2.8 - 16, -PT - 2.9), "bezel"),
     "esp32 + plugged wires": box(W / 2 - 14.5, W / 2 + 14.5, H[0] - WALL - 0.8 - ESP[1], H[0] - WALL - 0.8, WALL + 0.15 + 10.7, WALL + 0.15 + 8.2 + 22),
-    "buzzer": box(W / 2 - 7.5, W / 2 + 7.5, A[0] + WALL + 0.6 + 10.4, A[0] + WALL + 0.6 + 12.0, WALL + 3.2, WALL + 3.2 + 18.5),
+    "buzzer": box(SIDE + 0.3, SIDE + 18.8, BUZ_Y + 0.2, BUZ_Y + 1.8, BUZ_Z + CLR, BUZ_Z + CLR + BUZ[0]),
 }
 inside = yz_prism(inner, SIDE, W - SIDE)
 for n_, e in env.items():
     for pn, p in parts.items():
-        if pn == "button" and n_ == "button pcb": continue
+        if pn == "button" and n_ == "keycap pressed": continue
         v = (e ^ p).volume()
         check(v < 3, f"{n_} clear of {pn}  ({v:.1f} mm3)")
 en = list(env)
@@ -315,45 +326,79 @@ for n_, p in parts.items():
 body_print = affine(parts["body"], [(0, 0, 1), (1, 0, 0), (0, 1, 0)], (0, 0, 0))       # open side up
 side_print = affine(parts["side"], [(0, 0, -1), (-1, 0, 0), (0, 1, 0)], (0, 0, 0))     # outer face down
 flip_x = lambda m: m.rotate((180, 0, 0))                                               # show face down
-prints = {
-    "arcade_body": on_bed(body_print), "arcade_side": on_bed(side_print),
-    "arcade_deck": on_bed(flip_x(deck())), "arcade_bezel": on_bed(flip_x(bezel())),
-    "arcade_marquee": on_bed(marquee()), "arcade_sled": on_bed(parts["sled"]),
-    "arcade_button": on_bed(button_cap()),
-    "arcade_button_shorter": on_bed(button_cap(-1.0)), "arcade_button_longer": on_bed(button_cap(1.0)),
+RED, BLUE = 1, 2
+colour = {"body": RED, "button": RED, "bug": RED, "sled": RED, "side": BLUE, "deck": BLUE, "bezel": BLUE, "marquee": BLUE}
+full = {
+    "body": on_bed(body_print), "side": on_bed(side_print),
+    "deck": on_bed(flip_x(deck())), "bezel": on_bed(flip_x(bezel())), "marquee": on_bed(marquee()),
+    "sled": on_bed(parts["sled"]), "button": on_bed(cap_local), "bug": on_bed(bug()),
 }
-# fit test: only the guesses. Cut out of the real parts, so a pass here is a pass there.
-d_ = deck(); b_ = bezel()
-coupon_deck = d_ ^ box(1, INT_W - 1, 6, 41, -40, 5)
-coupon_bezel = b_ ^ box(INT_W / 2 - 18.5, INT_W / 2 + 18.5, cv - 17, cv + 15.5, -20, 5)
-coupons = {"fit_deck": on_bed(flip_x(coupon_deck)), "fit_bezel": on_bed(flip_x(coupon_bezel)), "fit_button": on_bed(button_cap())}
+prints = {f"arcade_{k}_{'red' if colour[k] == RED else 'blue'}": v for k, v in full.items()}
+prints["arcade_button_red_tighter"] = on_bed(button_cap(1.25))
+prints["arcade_button_red_looser"] = on_bed(button_cap(1.45))
+coupons = {}
 
 for n_, p in {**prints, **coupons}.items():
     t = to_trimesh(p); t.export(os.path.join(OUT, n_ + ".stl"))
     check(t.is_watertight and p.num_tri() > 0 and len(p.decompose()) == 1, f"{n_} is one watertight piece  {np.round(t.extents, 1)}")
 
 
-def plate(path, items, bed=260, gap=4):
-    objs, build, x, y, row = [], [], gap, gap, 0
-    for i, (n_, p) in enumerate(items.items(), 1):
-        t = to_trimesh(p); w, h = t.extents[:2]
-        if x + w + gap > bed: x, y, row = gap, y + row + gap, 0
-        assert y + h + gap <= bed, "does not fit on the bed: " + n_
+# By-object printing: the K2 profile in Creality Print wants 64 mm between objects, and only the last one may be over 24 mm.
+GAP, ROD = 64.0, 24.0
+
+
+def arrange(items, bed=260, edge=4):
+    """Random search for positions (and 90 degree turns) that keep GAP between every pair of footprints."""
+    import random
+    rng = random.Random(4)
+    order = sorted(items, key=lambda k: -np.prod(to_trimesh(items[k]).extents[:2]))
+    for _ in range(400000):
+        placed = {}
+        for n_ in order:
+            for _try in range(250):
+                turn = rng.random() < 0.5
+                w, h = to_ext[n_][::-1] if turn else to_ext[n_]
+                if w > bed - 2 * edge or h > bed - 2 * edge: continue
+                xs = [edge, bed - edge - w, rng.uniform(edge, bed - edge - w)]; ys = [edge, bed - edge - h, rng.uniform(edge, bed - edge - h)]
+                x, y = rng.choice(xs), rng.choice(ys)
+                if all(math.hypot(max(a - (x + w), x - (a + c), 0), max(b - (y + h), y - (b + d), 0)) >= GAP + 0.5 for a, b, c, d, _ in placed.values()):
+                    placed[n_] = (x, y, w, h, turn); break
+            else: break
+        if len(placed) == len(order): return placed
+        if _ > 4000: break
+    return None
+
+
+def plate(path, items, col):
+    import json
+    global to_ext
+    to_ext = {k: tuple(to_trimesh(v).extents[:2]) for k, v in items.items()}
+    pos = arrange(items)
+    if pos is None: return False
+    seq = sorted(items, key=lambda k: to_trimesh(items[k]).extents[2])      # shortest first, the tall one last
+    assert all(to_trimesh(items[k]).extents[2] < ROD for k in seq[:-1]), "more than one part taller than the rod"
+    objs, build, cfg = [], [], []
+    for i, n_ in enumerate(seq, 1):
+        x, y, w, h, turn = pos[n_]
+        t = to_trimesh(on_bed(items[n_].rotate((0, 0, 90))) if turn else items[n_])
         vs = "".join(f'<vertex x="{a:.3f}" y="{b:.3f}" z="{c:.3f}"/>' for a, b, c in t.vertices)
         ts = "".join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in t.faces)
         objs.append(f'<object id="{i}" type="model" name="{n_}"><mesh><vertices>{vs}</vertices><triangles>{ts}</triangles></mesh></object>')
         build.append(f'<item objectid="{i}" transform="1 0 0 0 1 0 0 0 1 {x:.2f} {y:.2f} 0"/>')
-        x += w + gap; row = max(row, h)
+        cfg.append(f'<object id="{i}"><metadata key="name" value="{n_}"/><metadata key="extruder" value="1"/></object>')
     model = ('<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
              f'<resources>{"".join(objs)}</resources><build>{"".join(build)}</build></model>')
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("[Content_Types].xml", '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>')
         z.writestr("_rels/.rels", '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
         z.writestr("3D/3dmodel.model", model)
+        z.writestr("Metadata/model_settings.config", '<?xml version="1.0" encoding="UTF-8"?><config>' + "".join(cfg) + '</config>')
+        z.writestr("Metadata/project_settings.config", json.dumps({"print_sequence": "by object", "enable_prime_tower": "0", "filament_colour": [col], "enable_support": "0", "wall_loops": "2", "sparse_infill_density": "5%", "layer_height": "0.28"}))
+    return True
 
-full = {k: v for k, v in prints.items() if not k.endswith(("shorter", "longer"))}
-plate(os.path.join(OUT, "arcade_plate.3mf"), full)
-plate(os.path.join(OUT, "arcade_fit_test.3mf"), coupons)
-check(True, "both plates fit a 260 mm bed")
-print("volume of the full plate: %.0f cm3 solid" % (sum(p.volume() for p in full.values()) / 1000))
+for label, cid, hexcol in (("1_red", RED, "#C12E1F"), ("2_blue", BLUE, "#1F4FBF")):
+    items = {k: v for k, v in full.items() if colour[k] == cid}
+    check(plate(os.path.join(OUT, f"arcade_plate_{label}.3mf"), items, hexcol), f"plate {label}: {', '.join(items)} fit with {GAP:.0f} mm between them for by-object printing")
+print("outside %.0f x %.0f x %.0f mm" % (W, H[0] - C1[0], G[1]))
+print("volume of all parts: %.0f cm3 solid" % (sum(p.volume() for p in full.values()) / 1000))
 print("ALL OK" if ok else "SOME CHECKS FAILED")

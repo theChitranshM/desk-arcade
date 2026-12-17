@@ -1,43 +1,35 @@
 # the cabinet
 
-66 x 92 x 150 mm, seven parts, no supports. **never printed yet**: it is checked in the model only.
+54 x 73 x 123 mm, red and blue, eight parts that plug together. no supports, no glue. **never printed yet**: it is checked in the model only.
 
-| file | colour in the render | how it sits on the bed |
-|---|---|---|
-| `arcade_body.stl` | black | on its closed side, open side up |
-| `arcade_side.stl` | black | outside face down |
-| `arcade_deck.stl` | yellow | top face down, rails up |
-| `arcade_bezel.stl` | yellow | front face down, holder up |
-| `arcade_marquee.stl` | yellow, bug in black | art up. add a filament change at **2.4 mm** and the bug comes out black |
-| `arcade_sled.stl` | anything, it's hidden | flat |
-| `arcade_button.stl` | red | top face down |
+## print it
 
-PLA, 0.2 mm layers, 3 walls, 15% infill, no supports. the STLs are already in print orientation.
+two files, one per colour, so there are no colour changes and no purging. both are laid out for **by object** printing (64 mm between parts, the one tall part last).
 
-## print this first
+1. load red. open `arcade_plate_1_red.3mf`: body, board tray, keycap, marquee bug.
+2. load blue. open `arcade_plate_2_blue.3mf`: side, control deck, screen panel, marquee.
+3. check the slicer says: by object, 0.28 mm layers, 2 walls, 5% infill, supports off. it's set in the files.
 
-`arcade_fit_test.3mf`: the deck, the screen holder and the button, on their own. it checks the four numbers no datasheet gave me:
+every part is also here as its own STL, already in print orientation, colour in the filename.
 
-1. **the oled drops into the holder from the top and the whole lit picture shows in the window.** if the picture is cut off, change `WIN_UP`
-2. **the joystick board slides into the wide rails and the stick tilts all the way without touching the hole.** if not: `JOY_DROP`, `JOY_HOLE`, `JOY_V`
-3. **the button board slides into the narrow rails.** if not: `BTN_W`
-4. **the red button clicks, and springs back.** if it's always pressed print `arcade_button_shorter.stl`, if it never clicks print `arcade_button_longer.stl`
-
-all four fine: print `arcade_plate.3mf`, which is everything.
-
-## putting it together
+## put it together
 
 1. wire everything and test it loose, before any of it goes in.
-2. esp32 onto the sled **upside down** (pins up), usb end to the back. buzzer stands in the two posts at the front.
-3. slide the sled in along the floor, from the open side.
-4. joystick and button into the rails under the deck. the red cap goes up through its hole *from underneath*, first.
-5. oled into the holder behind the bezel.
-6. slide the bezel, then the deck, then the marquee into their slots from the open side.
-7. press the side on. it's a push fit, no glue.
+2. esp32 onto the tray **upside down** (pins up), usb end to the back. slide the tray in along the floor, from the open side.
+3. buzzer into the two rails up inside the body, by the vents.
+4. joystick board into the rails under the deck. keyboard switch clicks into the square hole from the top, wires go on its legs after.
+5. oled into the holder behind the screen panel.
+6. slide the screen panel, the deck and the marquee into their slots from the open side.
+7. bug presses into the marquee. keycap presses onto the switch.
+8. press the blue side on.
 
-## changing it
+## if something doesn't fit
 
-`source/cabinet.py` makes every file here. every bought-part dimension at the top is tagged `[DS]` (seller or maker spec, source listed) or `[EST]` (i estimated it). change a number, run it, it re-checks for collisions and rewrites `source/out/`.
+- keycap too tight or too loose: print `arcade_button_red_looser.stl` or `arcade_button_red_tighter.stl`. a few minutes.
+- picture cut off in the window: `WIN_UP` in `source/cabinet.py`.
+- stick rubs or sits low: `JOY_DROP`, `JOY_HOLE`, `JOY_V`.
+
+every bought-part dimension at the top of `source/cabinet.py` is tagged `[DS]` (spec sheet, source listed) or `[EST]` (i estimated it). change a number, run it, it re-checks for collisions and rewrites `source/out/`.
 
 ```bash
 pip install numpy trimesh manifold3d

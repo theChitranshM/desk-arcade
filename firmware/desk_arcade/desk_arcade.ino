@@ -1,4 +1,4 @@
-// desk arcade. ESP32-WROOM-32 dev board + 0.96" SSD1306 OLED + KY-023 joystick + KY-004 button + KY-006 buzzer.
+// desk arcade. ESP32-WROOM-32 dev board + 0.96" SSD1306 OLED + KY-023 joystick + MX keyboard switch (or a KY-004 button) + KY-006 buzzer.
 // No soldering and no libraries. The game is in game.h; this file is only the hardware.
 #include <Wire.h>
 #include <Preferences.h>
