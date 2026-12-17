@@ -44,7 +44,8 @@ no soldering. no breadboard. no libraries.
 
 - **tested:** the game logic. the real `game.h` runs on a mac against 16 checks (starts, moves, scores, game over, the boss stays locked until 20 points *and* 20 seconds, it shoots, it can be beaten): [`tools/sim.cpp`](tools/sim.cpp). the screens above are its actual output.
 - **tested:** both sketches compile for the ESP32 (core 3.3.12). the case parts are watertight and don't intersect in the model.
-- **not tested yet:** anything on the physical board (screen, stick, button, buzzer, `flash.sh`), and the cabinet has never been printed. this line changes when that does.
+- **tested:** on a real ESP32-WROOM-32 (dec 16): the screen answers, the stick reads all four directions and its click, the button registers and beeps. the game ran on the board from title to the boss (unlocked at 20 points, 23 seconds in) to a win, played by the firmware's autopilot.
+- **not tested yet:** `flash.sh`, and the cabinet has never been printed. this line changes when that does.
 
 ## build it
 
