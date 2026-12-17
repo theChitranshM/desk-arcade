@@ -32,8 +32,8 @@ gift 4 of the 24 i'm building for myself
 | board | ESP32-WROOM-32 dev board, 30 pin, USB-C (i used the ELEGOO one) |
 | screen | 0.96" OLED, SSD1306, I2C, 4 pins. the yellow/blue one puts the score in yellow |
 | stick | KY-023 joystick module |
-| button | any MX style keyboard switch. blue, obviously. it has to click. (a KY-004 button module from the kit works on the same two pins, just not in this cabinet) |
-| sound | KY-006 passive buzzer module. this and the stick come in any "37 in 1" sensor kit |
+| button | KY-004 button module |
+| sound | KY-006 passive buzzer module. the last three come in any "37 in 1" sensor kit |
 | wires | 13 or so female-to-female dupont jumpers |
 | cable | usb-c that carries **data**. some only charge |
 | cabinet | PLA. [files here](case/). optional, it plays fine as a pile |
@@ -63,12 +63,12 @@ everything goes straight from a module pin to a board pin. a few board pins are 
 | joystick | VRx | D34 |
 | joystick | VRy | D35 |
 | joystick | SW | D33 |
-| switch | one leg | D27 |
-| switch | other leg | D14 |
+| button | S | D27 |
+| button | - | D14 |
 | buzzer | S | D25 |
 | buzzer | - | GND (the one next to VIN) |
 
-push a female dupont onto each leg of the switch and tape them on. it doesn't matter which leg is which. the middle pin on the buzzer stays empty. if your buzzer has a transistor on it and stays silent, give its middle pin VIN.
+the middle pin on the button and the buzzer stays empty. if your buzzer has a transistor on it and stays silent, give its middle pin VIN.
 
 > [!WARNING]
 > check VCC and GND on your oled before you power it. some are printed `GND VCC SCL SDA`, some `VCC GND SCL SDA`. swapped is how they die.

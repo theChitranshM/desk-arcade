@@ -38,16 +38,12 @@ bpy.ops.mesh.primitive_plane_add(size=1); gl = bpy.context.object
 gl.matrix_world = Matrix.Translation(c - n * .0003) @ R @ Matrix.Diagonal((.026, .016, 1, 1)); gl.data.materials.append(mat("glass", (.004, .004, .005), .15))
 # joystick cap (stand-in)
 o, v, n, L = frame((-5, 55), (31, 61.5))
-j = o + v * .021 + Vector((.0178, 0, 0))
+j = o + v * .021 + Vector((.0173, 0, 0))
 bpy.ops.mesh.primitive_cylinder_add(radius=.0045, depth=.026, location=j + n * .001, vertices=48)
 s = bpy.context.object; s.rotation_mode = "QUATERNION"; s.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(n); s.data.materials.append(grey)
 bpy.ops.mesh.primitive_cylinder_add(radius=.0102, depth=.008, location=j + n * .0125, vertices=64)
 s = bpy.context.object; s.rotation_mode = "QUATERNION"; s.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(n); s.data.materials.append(black)
 bv = s.modifiers.new("b", "BEVEL"); bv.width = .0022; bv.segments = 5
-# the keyboard switch under the keycap (stand-in)
-bpy.ops.mesh.primitive_cube_add(size=1); sw = bpy.context.object
-sw.matrix_world = Matrix.Translation(o + v * .019 + Vector((.0428, 0, 0)) + n * .0030) @ Matrix((Vector((1, 0, 0)), v, n)).transposed().to_4x4() @ Matrix.Diagonal((.0148, .0148, .0072, 1))
-sw.data.materials.append(mat("switch", (.025, .12, .55), .25))
 for ob in sc.objects:
     if ob.type == "MESH" and "Cylinder" in ob.name:
         for f in ob.data.polygons: f.use_smooth = True

@@ -12,7 +12,7 @@ Every dimension of a bought part is tagged:
   ESP32 board  51.74 x 29, pin rows 25.64 apart     [DS]  ELEGOO listing B0D8T53CQ5 via manuals.plus/asin/B0D8T53CQ5
   OLED module  27.50 x 27.80, active 21.744 x 10.864 [DS]  wiki.52pi.com/index.php?title=s-0018 (GeeekPi = 52Pi)
   KY-023 stick PCB 34 x 26, 32 tall to knob top     [DS]  mantech.co.za/datasheets/products/KY-023-220909A.pdf
-  MX switch    14.0 plate cutout, 1.5 plate         [DS]  Cherry MX datasheet (his are blue clones); stem height [EST]
+  KY-004 btn   PCB 15 x 26, 10 tall overall         [DS]  joy-it.net/en/products/COM-KY004TM
   KY-006 buzz  PCB 18.5 x 15                        [DS]  arduinomodules.info/ky-006-passive-buzzer-module
 """
 import math, os, zipfile
@@ -30,10 +30,9 @@ JOY_W = 26.0                    # [DS]
 JOY_PCB_T = 1.6                 # [EST]
 JOY_DROP = 15.6                 # [EST] deck underside to joystick PCB top
 JOY_HOLE = 24.0                 # [EST] clears the stick dome at full tilt
-MX_CUT = 14.0                   # [DS]
-MX_PLATE = 1.5                  # [DS] plate thickness the switch's clips expect
-MX_STEM_TOP = 10.2              # [EST] plate top to stem top
-MX_CROSS_L, MX_CROSS_W = 4.2, 1.35   # [DS] stem cross, plus print clearance [EST]
+BTN_W = 15.0                    # [DS]
+BTN_DROP = 9.0                  # [EST] deck underside to button PCB top
+TACT_H = 5.0                    # [EST] button PCB top to plunger top
 BUZ = (15.0, 18.5)              # [DS]
 
 CLR = 0.20
@@ -151,8 +150,8 @@ def panel_blank(name):
     return box(CLR / 2, INT_W - CLR / 2, 0.8, L - 0.8, -PT, 0), L
 
 
-JOY_X, JOY_V = 15.6, 21.0
-BTN_X, BTN_V = 40.6, 19.0
+JOY_X, JOY_V = 15.1, 21.0
+BTN_X, BTN_V = 40.45, 19.0
 
 
 def pcb_rails(x, v0, v1, width, drop, t):
@@ -161,7 +160,7 @@ def pcb_rails(x, v0, v1, width, drop, t):
     top = -PT - drop                      # z of the PCB's top face
     for s in (-1, 1):
         xi = x + s * (width / 2 + CLR)
-        a, b_ = sorted((xi - s * 1.2, xi + s * 2.0))
+        a, b_ = sorted((xi - s * 1.2, xi + s * 1.6))
         rail = box(a, b_, v0, v1, top - t - 1.6, -PT + 0.01)
         ga, gb = sorted((xi - s * 2.0, xi))
         rail -= box(ga, gb, v0 - 1, v1 + 1, top - t - 0.25, top + 0.15)
@@ -172,21 +171,23 @@ def pcb_rails(x, v0, v1, width, drop, t):
 def deck():
     p, L = panel_blank("deck")
     p -= prism(circle(JOY_HOLE / 2, JOY_X, JOY_V), -10, 1)
-    h = MX_CUT / 2
-    p -= box(BTN_X - h, BTN_X + h, BTN_V - h, BTN_V + h, -10, 1)
-    p -= box(BTN_X - 8.3, BTN_X + 8.3, BTN_V - 8.3, BTN_V + 8.3, -10, -MX_PLATE)   # thin to 1.5 so the clips bite
-    p -= prism(circle(JOY_HOLE / 2 + 2.0, JOY_X, JOY_V) - circle(JOY_HOLE / 2 + 1.2, JOY_X, JOY_V), -0.6, 1)
+    p -= prism(circle(5.5, BTN_X, BTN_V), -10, 1)
+    rings = circle(JOY_HOLE / 2 + 2.0, JOY_X, JOY_V) - circle(JOY_HOLE / 2 + 1.2, JOY_X, JOY_V)
+    rings += circle(8.3, BTN_X, BTN_V) - circle(7.5, BTN_X, BTN_V)
+    p -= prism(rings, -0.6, 1)
     p += pcb_rails(JOY_X, 7, L - 4.6, JOY_W, JOY_DROP, JOY_PCB_T)
+    p += pcb_rails(BTN_X, 9, L - 4.6, BTN_W, BTN_DROP, 1.6)
     return p
 
 
-def button_cap(w=MX_CROSS_W):
-    """Keycap, printed top down. Modelled in that pose: z = 0 is the top."""
-    top, r = 3.2, 8.2
-    c = M.batch_hull([prism(circle(r - 1.0), 0, 0.01), prism(circle(r), 1.0, 1.01)]) + prism(circle(r), 1.0, top)
-    post = prism(circle(2.75), top - 0.01, top + 3.6)
-    cross = box(-MX_CROSS_L / 2, MX_CROSS_L / 2, -w / 2, w / 2, top - 0.2, top + 9) + box(-w / 2, w / 2, -MX_CROSS_L / 2, MX_CROSS_L / 2, top - 0.2, top + 9)
-    return c + (post - cross)
+def button_cap(extra=0.0):
+    """Printed top down. z = 0 is the top of the button. Goes up through the deck from underneath."""
+    proud, flange = 4.5, 1.2
+    nub = BTN_DROP - TACT_H - flange + extra
+    c = M.batch_hull([prism(circle(4.5), 0, 0.01), prism(circle(5.2), 0.7, 0.71)]) + prism(circle(5.2), 0.7, proud + PT)
+    c += prism(circle(6.35), proud + PT, proud + PT + flange)
+    c += prism(circle(2.4), proud + PT + flange - 0.01, proud + PT + flange + nub)
+    return c
 
 
 def bezel():
@@ -267,7 +268,7 @@ parts = {
     "sled": sled(),
 }
 cap_local = button_cap()
-CAP_TOP_Z = MX_STEM_TOP + 3.2
+CAP_TOP_Z = 4.5
 parts["button"] = place_panel(affine(cap_local, [(1, 0, 0), (0, -1, 0), (0, 0, -1)], (BTN_X, BTN_V, CAP_TOP_Z)), "deck")
 
 # ---------- self-checks ----------
@@ -289,8 +290,7 @@ bz_L = frame_of(*PANELS["bezel"])[3]
 cv = bz_L / 2 + 2.0
 env = {
     "joystick pcb": envelope_deck(JOY_X, 4.0, 38.0, JOY_W, -PT - JOY_DROP - JOY_PCB_T, -PT - JOY_DROP),
-    "switch + plugged wires": envelope_deck(BTN_X, BTN_V - 6.9, BTN_V + 6.9, 13.8, -23, -MX_PLATE - 0.05),
-    "keycap pressed": parts["button"].translate(tuple(-4.0 * np.array([0, *frame_of(*PANELS["deck"])[2]]))),
+    "button pcb": envelope_deck(BTN_X, 7.0, 33.0, BTN_W, -PT - BTN_DROP - 1.6, -PT - BTN_DROP),
     "oled module": place_panel(box(INT_W / 2 - OLED_W / 2, INT_W / 2 + OLED_W / 2, cv - OLED_H / 2, cv + OLED_H / 2, -PT - OLED_GLASS_T - OLED_PCB_T, -PT - OLED_GLASS_T), "bezel"),
     "oled dupont plugs (16 mm)": place_panel(box(INT_W / 2 - 5.5, INT_W / 2 + 5.5, cv + 10.5, cv + 13.5, -PT - 2.8 - 16, -PT - 2.9), "bezel"),
     "esp32 + plugged wires": box(W / 2 - 14.5, W / 2 + 14.5, H[0] - WALL - 0.8 - ESP[1], H[0] - WALL - 0.8, WALL + 0.15 + 10.7, WALL + 0.15 + 8.2 + 22),
@@ -299,7 +299,7 @@ env = {
 inside = yz_prism(inner, SIDE, W - SIDE)
 for n_, e in env.items():
     for pn, p in parts.items():
-        if pn == "button" and n_ == "keycap pressed": continue
+        if pn == "button" and n_ == "button pcb": continue
         v = (e ^ p).volume()
         check(v < 3, f"{n_} clear of {pn}  ({v:.1f} mm3)")
 en = list(env)
@@ -334,8 +334,8 @@ full = {
     "sled": on_bed(parts["sled"]), "button": on_bed(cap_local), "bug": on_bed(bug()),
 }
 prints = {f"arcade_{k}_{'red' if colour[k] == RED else 'blue'}": v for k, v in full.items()}
-prints["arcade_button_red_tighter"] = on_bed(button_cap(1.25))
-prints["arcade_button_red_looser"] = on_bed(button_cap(1.45))
+prints["arcade_button_red_shorter"] = on_bed(button_cap(-1.0))
+prints["arcade_button_red_longer"] = on_bed(button_cap(1.0))
 coupons = {}
 
 for n_, p in {**prints, **coupons}.items():
