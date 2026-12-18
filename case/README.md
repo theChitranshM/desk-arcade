@@ -60,6 +60,10 @@ v1, v2 and v3 stay as they were. `arcade_deck_v4_blue` (STL and `.3mf`) is made 
 
 the strength is in the shape, so it prints at the original v1 settings: 0.28 mm layers, 2 walls, 5% infill, no supports, face down. about 12 g. feet stop 0.1 mm above the floor and the tray; sand one if it drags.
 
+## stick cap v2 (flat slot)
+
+the stick's metal pin is a thin flat post, not round. `arcade_stick_v2_red` (STL and `.3mf`), made by `source/cap_v2.py`, has a tapered flat slot: 4.4 x 2.4 mm at the mouth, 2.6 x 0.9 mm at 7 mm deep, with a slit so the sides spring. push it on until it wedges; any flat pin about 1.0 to 2.3 mm thick and 2.7 to 4.3 mm wide fits. same long stem and 14 mm knob as cap v1. stands upright, slot on the bed: 0.28 mm, 2 walls, 5% infill, no supports. about 1 g. if you measure the pin, change `MOUTH` and `INNER` in `cap_v2.py` for an exact fit.
+
 ## if something doesn't fit
 
 - button always pressed: print `arcade_button_red_shorter.stl`. never clicks: `arcade_button_red_longer.stl`. a few minutes.
