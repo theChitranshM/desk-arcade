@@ -5,11 +5,10 @@
       and a leg off the front of that spine down to the cabinet floor, in front of the ESP32 tray.
       The leg sits between the stick and the button, so the wires off the back of both boards stay clear.
 2. the stock black stick cap was too broad for the deck hole.
-   -> arcade_stick_v1_red: a long thin stem that pushes onto the stick's metal pin, with an arcade bat-top knob.
-   -> arcade_stick_bore_test_red: ten short sleeves with bores from 2.6 to 4.4 mm. Print this first.
+   -> arcade_stick_v1_red: a long thin stem that pushes onto the stick's metal pin (taken as 3 mm), with a bat-top knob.
 
 Run:  python v2_parts.py            -> STLs in ./out/v2/, self-checks printed
-      python v2_parts.py --bore 3.4 -> the stick cap with a 3.4 mm bore (the sleeve that fit on the test print)
+      python v2_parts.py --bore 3.4 -> the stick cap with another bore, if the pin turns out not to be 3 mm
 Needs: numpy trimesh manifold3d (same as cabinet.py). Nothing in cabinet.py changes; the v1 files stay as they are.
 
 Assembled coordinates are the ones in cabinet.py: x = left to right, y = front to back, z = up.
@@ -29,8 +28,8 @@ OUT = os.path.join(c.OUT, "v2"); os.makedirs(OUT, exist_ok=True)
 # ---------- deck v2 ----------
 FOOT_GAP = 0.2          # foot to floor with the deck seated. Pressing takes this up, then the floor carries it
 FOOT_Y = (0.6, 9.0)     # in front of the ESP32 tray (tray starts at y = 9.66), clear of the front wall (y = -0.2)
-FOOT_X = (23.0, 38.0)   # local x (from the left inner wall), centred between the stick and the button
-FOOT_T = 3.0            # foot pad thickness
+FOOT_X = (26.0, 35.0)   # local x (from the left inner wall), centred between the stick and the button
+FOOT_T = 2.0            # foot pad thickness
 SPINE_X = (28.3, 32.75)  # the solid part of the stick's right rail and the button's left rail, joined
 LEG_V = (5.5, 13.0)     # where the leg leaves the spine, along the deck from its front edge
 COL_DEPTH = 24.0        # the leg stays spine-width down to this far below the deck face (clears the stick PCB's pins)
@@ -48,9 +47,12 @@ def to_deck_local(m):
 
 
 def spine():
-    """joins the two inner rails into one beam the full rail length, as deep as the stick's rail"""
+    """joins the two inner rails into one beam the full rail length. Full depth only over the leg; elsewhere the
+    stick's rail is already the deep part, so the web between the rails stops at the button rail's depth."""
     bottom = -c.PT - c.JOY_DROP - c.JOY_PCB_T - 1.6
-    return box(SPINE_X[0], SPINE_X[1], LEG_V[0], D_L - 4.6, bottom, -c.PT + 0.01)
+    web = box(SPINE_X[0], SPINE_X[1], LEG_V[0], D_L - 4.6, -c.PT - c.BTN_DROP - 1.6 - 1.6, -c.PT + 0.01)
+    over_leg = box(SPINE_X[0], SPINE_X[1], LEG_V[0], LEG_V[1] + 4.0, bottom, -c.PT + 0.01)
+    return web + over_leg
 
 
 def leg_local():
@@ -67,15 +69,15 @@ def deck_v2():
 
 
 # ---------- stick cap ----------
-PIN_D = 3.0        # [EST] the stick's metal pin. Not measured: the bore test print settles it
-BORE_CLR = 0.15    # PLA holes print a little small; 0.15 over the pin is a push fit on most printers
+PIN_D = 3.0        # [EST] the stick's metal pin, taken as 3 mm. Not measured
+BORE_CLR = 0.2     # PLA holes print ~0.1 small, so this lands a forgiving push fit; the slit below takes up the rest
 BORE_DEPTH = 7.0   # [EST] how far the cap goes down over the pin
-SLEEVE_D = 7.5     # stem diameter round the bore
-STEM_D = 6.5       # stem above the sleeve
+SLEEVE_D = 6.6     # stem diameter round the bore
+SLIT_W, SLIT_H = 0.6, 5.0   # one slit up the sleeve from the mouth, so it springs over a pin a little off size
+STEM_D = 5.6       # stem above the sleeve
 STEM_LEN = 16.0    # sleeve top to the underside of the knob. Long, so the knob rides well above the deck
-KNOB_D, KNOB_H = 16.0, 7.0
+KNOB_D, KNOB_H = 14.0, 6.0
 BORE = args.bore if args.bore else PIN_D + BORE_CLR
-TEST_BORES = [round(2.6 + 0.2 * i, 1) for i in range(10)]
 
 
 def stick_cap(bore):
@@ -92,21 +94,8 @@ def stick_cap(bore):
     dome = M.sphere(KNOB_D / 2, 96).scale((1, 1, (KNOB_H - band) / (KNOB_D / 2) * 0.9)).translate((0, 0, z0 + cone + band))
     s += dome ^ box(-20, 20, -20, 20, z0 + cone + band, z0 + 60)
     s -= M.batch_hull([prism(circle(bore / 2 + 0.4), -0.01, 0.0), prism(circle(bore / 2), 0.4, BORE_DEPTH)])   # chamfered mouth
+    s -= box(-SLIT_W / 2, SLIT_W / 2, 0, SLEEVE_D, -0.01, SLIT_H)
     return s
-
-
-def bore_test():
-    """ten sleeves on a strip, bore 2.6 mm at the end with the tab, +0.2 mm each step. Each sleeve is 0.5 mm taller than the last."""
-    pitch = SLEEVE_D + 2.5
-    n = len(TEST_BORES)
-    t = box(-SLEEVE_D / 2, (n - 1) * pitch + SLEEVE_D / 2, -2, 2, 0, 1.2)
-    t += box(-SLEEVE_D / 2 - 4, -SLEEVE_D / 2 + 0.01, -2, 2, 0, 1.2)                 # tab = the 2.6 mm end
-    for i, b in enumerate(TEST_BORES):
-        h = 5.0 + 0.5 * i
-        sl = prism(circle(SLEEVE_D / 2), 0, h).translate((i * pitch, 0, 0))
-        sl -= M.batch_hull([prism(circle(b / 2 + 0.4), -0.01, 0.0), prism(circle(b / 2), 0.4, h + 1)]).translate((i * pitch, 0, 0))
-        t += sl
-    return t
 
 
 # ---------- checks ----------
@@ -157,7 +146,6 @@ check(abs(floor_gap - FOOT_GAP) < 0.05, f"foot sits {floor_gap:.2f} mm above the
 prints = {
     "arcade_deck_v2_blue": on_bed(deck_v2().rotate((180, 0, 0))),     # show face down, like v1
     "arcade_stick_v1_red": on_bed(stick_cap(BORE)),
-    "arcade_stick_bore_test_red": on_bed(bore_test()),
 }
 
 
@@ -176,5 +164,30 @@ for n_, p in prints.items():
     check(oa < 25, f"{n_} prints without supports ({oa:.1f} mm2 steeper than 45 degrees beyond v1's short bridges)")
 
 print(f"stick cap bore {BORE:.2f} mm, {BORE_DEPTH:.0f} mm deep, total height {to_trimesh(prints['arcade_stick_v1_red']).extents[2]:.1f} mm")
-print("bore test, from the tab end:", ", ".join(f"{b:.1f}" for b in TEST_BORES))
 print("ALL OK" if ok else "SOME CHECKS FAILED")
+
+
+# ---------- one .3mf per part, print settings in, for Creality Print / Orca / Bambu Studio ----------
+def write_3mf(path, name, m, colour, settings):
+    import json, zipfile
+    t = to_trimesh(m)
+    b = t.bounds
+    t.apply_translation((130 - (b[0][0] + b[1][0]) / 2, 130 - (b[0][1] + b[1][1]) / 2, -b[0][2]))   # middle of a 260 mm bed
+    vs = "".join(f'<vertex x="{a:.3f}" y="{b_:.3f}" z="{c_:.3f}"/>' for a, b_, c_ in t.vertices)
+    ts = "".join(f'<triangle v1="{a}" v2="{b_}" v3="{c_}"/>' for a, b_, c_ in t.faces)
+    model = ('<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
+             f'<resources><object id="1" type="model" name="{name}"><mesh><vertices>{vs}</vertices><triangles>{ts}</triangles></mesh></object></resources>'
+             '<build><item objectid="1"/></build></model>')
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("[Content_Types].xml", '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>')
+        z.writestr("_rels/.rels", '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
+        z.writestr("3D/3dmodel.model", model)
+        z.writestr("Metadata/model_settings.config", f'<?xml version="1.0" encoding="UTF-8"?><config><object id="1"><metadata key="name" value="{name}"/><metadata key="extruder" value="1"/></object></config>')
+        z.writestr("Metadata/project_settings.config", json.dumps({"filament_colour": [colour], **settings}))
+
+
+LEAN = {"layer_height": "0.28", "wall_loops": "2", "top_shell_layers": "3", "bottom_shell_layers": "3",
+        "sparse_infill_pattern": "gyroid", "enable_support": "0", "brim_type": "no_brim", "skirt_loops": "0", "enable_prime_tower": "0"}
+write_3mf(os.path.join(OUT, "arcade_deck_v2_blue.3mf"), "arcade_deck_v2_blue", prints["arcade_deck_v2_blue"], "#1F4FBF", {**LEAN, "sparse_infill_density": "10%"})
+write_3mf(os.path.join(OUT, "arcade_stick_v1_red.3mf"), "arcade_stick_v1_red", prints["arcade_stick_v1_red"], "#C12E1F", {**LEAN, "sparse_infill_density": "10%"})
+print("wrote the two .3mf files with their print settings")
