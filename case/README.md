@@ -73,7 +73,7 @@ Cap v2's slot came out far too big. v3 has a straight slot sized from the origin
 Push each onto the pin and keep the snuggest one that goes all the way on. Single sizes: `arcade_stick_v3_red_size1/2/3.stl`. Print upright, slot on the bed: 0.28 mm, 2 walls, 5% infill, no supports. About 1 g each. Source: `source/cap_v3.py`.
 
 ## stick cap v4 (short, broad knob)
-Cap v3's size 1 slot (1.5 x 2.7 mm, same as the original cap) on one cap, with no ladder. The stem is 8 mm instead of 16, so the cap stands 28.4 mm tall instead of 33.9, and the knob is 18 mm across instead of 14. It still clears the deck hole and the cabinet at full tilt. `arcade_stick_v4_red` (STL and `.3mf`), made by `source/cap_v4.py`. Print upright, slot on the bed: 0.28 mm, 2 walls, 5% infill, no supports. About 1.3 g.
+Cap v3's size 1 slot (1.5 x 2.7 mm, same as the original cap) on one cap, with no ladder. The stem is 8 mm instead of 16, so the cap stands 28.4 mm tall instead of 33.9, and the knob is 18 mm across instead of 14. The sleeve has no slit, so it is a plain snug press fit. It still clears the deck hole and the cabinet at full tilt. `arcade_stick_v4_red` (STL and `.3mf`), made by `source/cap_v4.py`. Print upright, slot on the bed: 0.28 mm, 2 walls, 5% infill, no supports. About 1.3 g.
 
 ## if something doesn't fit
 
