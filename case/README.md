@@ -23,6 +23,20 @@ every part is also here as its own STL, already in print orientation, colour in 
 7. bug presses into the marquee.
 8. press the blue side on.
 
+## v2 parts (after the first real build)
+
+the v1 files above stay as they were. these three are new, made by `source/v2_parts.py`:
+
+| file | what | why |
+|---|---|---|
+| `arcade_deck_v2_blue.stl` | the control deck, plus a spine down the middle and a leg to the floor | pressing the button and the stick flexed the v1 deck. the spine joins the stick's and the button's inner rails into one beam, and the leg takes the push straight to the cabinet floor. it stands in front of the esp32 tray, between the stick and the button, so the wires off the back of both boards have the space they had before |
+| `arcade_stick_v1_red.stl` | stick cap: a 7 mm deep bore that pushes onto the stick's metal pin, a long thin stem, a 16 mm bat-top knob | the stock black cap is too broad for the deck hole |
+| `arcade_stick_bore_test_red.stl` | ten short sleeves, bores 2.6 to 4.4 mm in 0.2 mm steps. the tab marks the 2.6 end, and each sleeve is a little taller than the one before | the pin has not been measured. print this first (a few minutes), find the sleeve that pushes on snug, then `python desk-arcade/case/source/v2_parts.py --bore 3.4` with that sleeve's size makes the cap with that bore |
+
+print them like the v1 parts: 0.28 mm layers, 2 walls, no supports. the deck v2 prints face down, leg up, like v1. give the deck 15% infill and 3 walls, it carries the load now. the cap and the test print stand upright, bore on the bed.
+
+the deck v2 slides in from the open side like v1. its foot slides along the floor just in front of the tray and stops 0.2 mm above it, so the deck still seats in its slots. if it rocks when you press, a strip of tape under the foot. if it won't seat, sand the foot.
+
 ## if something doesn't fit
 
 - button always pressed: print `arcade_button_red_shorter.stl`. never clicks: `arcade_button_red_longer.stl`. a few minutes.
