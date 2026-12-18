@@ -1,7 +1,7 @@
 """Desk arcade, stick cap v4: cap v3's size-1 slot (1.5 x 2.7 mm, same as the original cap), shorter, with a broader knob.
 
 One cap, no ladder. Stem cut from 16 to 8 mm and the knob widened from 14 to 18 mm; everything else as cap v3
-(straight slot with a lead-in and pointed roof, sleeve slit). Checked clear of the deck hole and the cabinet at 25 degrees tilt.
+(straight slot with a lead-in and pointed roof), but with no slit in the sleeve, so it is a plain snug press fit. Checked clear of the deck hole and the cabinet at 25 degrees tilt.
 
 Run:  python cap_v4.py  -> out/cap_v4/arcade_stick_v4_red.stl and .3mf, self-checks printed
 """
@@ -18,7 +18,6 @@ OUT = os.path.join(c.OUT, "cap_v4"); os.makedirs(OUT, exist_ok=True)
 SIZES = {1: (2.7, 1.5)}   # slot width x thickness, straight (cap v3 size 1)
 DEPTH = 7.0
 SLEEVE_D = 6.6
-SLIT_W, SLIT_H = 0.5, 4.0
 STEM_D, STEM_LEN = 5.6, float(os.environ.get("STEM_LEN", 8.0))
 KNOB_D, KNOB_H = float(os.environ.get("KNOB_D", 18.0)), 6.5
 BAND = 1.2
@@ -44,7 +43,6 @@ def cap(n):
     s -= M.batch_hull([slab(w + 0.6, th + 0.6, -0.01, 0.0), slab(w, th, 0.3, 0.31)])
     s -= slab(w, th, 0.3, DEPTH)
     s -= M.batch_hull([slab(w, th, DEPTH - 0.01, DEPTH), slab(w, 0.05, DEPTH + th / 2, DEPTH + th / 2 + 0.01)])
-    s -= box(-SLEEVE_D, SLEEVE_D, -SLIT_W / 2, SLIT_W / 2, -0.01, SLIT_H)      # lets the sleeve spring onto the pin
     return s
 
 
