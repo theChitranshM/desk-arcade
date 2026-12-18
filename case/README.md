@@ -64,6 +64,14 @@ the strength is in the shape, so it prints at the original v1 settings: 0.28 mm 
 
 the stick's metal pin is a thin flat post, not round. `arcade_stick_v2_red` (STL and `.3mf`), made by `source/cap_v2.py`, has a tapered flat slot: 4.4 x 2.4 mm at the mouth, 2.6 x 0.9 mm at 7 mm deep, with a slit so the sides spring. push it on until it wedges; any flat pin about 1.0 to 2.3 mm thick and 2.7 to 4.3 mm wide fits. same long stem and 14 mm knob as cap v1. stands upright, slot on the bed: 0.28 mm, 2 walls, 5% infill, no supports. about 1 g. if you measure the pin, change `MOUTH` and `INNER` in `cap_v2.py` for an exact fit.
 
+## stick cap v3 (fit ladder)
+Cap v2's slot came out far too big. v3 has a straight slot sized from the original black cap, measured from a photo on a cutting mat: about 1.5 x 2.7 mm. `arcade_stick_v3_red.3mf` prints three caps on one plate, so one print finds the fit:
+- one notch on the knob's rim: 1.5 x 2.7 mm (tight, same as the original)
+- two notches: 1.7 x 2.9 mm (best guess for a printed hole)
+- three notches: 1.9 x 3.1 mm (loose)
+
+Push each onto the pin and keep the snuggest one that goes all the way on. Single sizes: `arcade_stick_v3_red_size1/2/3.stl`. Print upright, slot on the bed: 0.28 mm, 2 walls, 5% infill, no supports. About 1 g each. Source: `source/cap_v3.py`.
+
 ## if something doesn't fit
 
 - button always pressed: print `arcade_button_red_shorter.stl`. never clicks: `arcade_button_red_longer.stl`. a few minutes.
