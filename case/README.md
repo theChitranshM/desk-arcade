@@ -36,6 +36,20 @@ least filament, no supports: 0.28 mm layers, 2 walls, 3 top and 3 bottom layers,
 
 the deck v2 slides in from the open side like v1. its foot slides along the floor just in front of the tray and stops 0.2 mm above it, so the deck still seats in its slots. if it rocks when you press, a strip of tape under the foot. if it won't seat, sand the foot. if the cap is loose or won't go on, `python desk-arcade/case/source/v2_parts.py --bore 3.1` (or 3.3) remakes it.
 
+## deck v3 (four legs)
+
+v1 and v2 stay as they were. `arcade_deck_v3_blue` (STL and `.3mf` with its settings in) is made by `source/v3_deck.py`.
+
+it is the v1 deck with a braced frame under it, so presses on either side go straight to the floor:
+
+- three front legs, one under the stick, one between the stick and the button, one under the button. they stand on the floor strip in front of the esp32 tray
+- a post under the button side, standing on the tray's base plate beside the esp32, joined to the front leg by a beam under the button
+- a ridge along the floor tying the three front feet together
+
+the board, its wires and the stick's and button's wires keep the space they had. everything that meets the v1 body (both slot ends, the face, the width) is v1's, unchanged. every foot stops 0.1 mm above what it stands on, so the deck still seats in its slots. if one drags on the way in, sand it. if it rocks, a strip of tape under it.
+
+prints face down, legs up, no supports: 0.28 mm layers, 3 walls, 3 top and 3 bottom layers, 15% gyroid infill, no brim, no skirt. about 15 g.
+
 ## if something doesn't fit
 
 - button always pressed: print `arcade_button_red_shorter.stl`. never clicks: `arcade_button_red_longer.stl`. a few minutes.
