@@ -50,6 +50,16 @@ the board, its wires and the stick's and button's wires keep the space they had.
 
 prints face down, legs up, no supports: 0.28 mm layers, 3 walls, 3 top and 3 bottom layers, 15% gyroid infill, no brim, no skirt. about 15 g.
 
+## deck v4 (deep ribs to the back)
+
+v1, v2 and v3 stay as they were. `arcade_deck_v4_blue` (STL and `.3mf`) is made by `source/v4_deck.py`: v3 plus
+
+- the stick's outer rail, the middle spine and the button's outer rail run as deep ribs from the front legs to the back slot ledge, down to 1.5 mm above the esp32 and its wires, so a press anywhere goes into a rib and on to a leg or the ledge
+- a second post on the tray plate under the back of the button side, with a rail along the plate joining both posts
+- a ridge across under both boards tying the three front legs together
+
+the strength is in the shape, so it prints at the original v1 settings: 0.28 mm layers, 2 walls, 5% infill, no supports, face down. about 12 g. feet stop 0.1 mm above the floor and the tray; sand one if it drags.
+
 ## if something doesn't fit
 
 - button always pressed: print `arcade_button_red_shorter.stl`. never clicks: `arcade_button_red_longer.stl`. a few minutes.
